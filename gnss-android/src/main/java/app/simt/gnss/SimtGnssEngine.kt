@@ -109,6 +109,29 @@ class SimtGnssEngine(
             .also { if (it != null && commitState) lastSolution = it }
 
     /**
+     * Count the distinct satellites (`constellationType`, `svid`) in [measurements] whose stored
+     * ephemeris [computePosition] would accept at [gpsTimeNanos]. Several signals of one satellite
+     * count once; ephemerides of satellites absent from [measurements] do not count.
+     *
+     * An ephemeris is accepted on the age of its receipt (24 h Keplerian, 6 h GLONASS, a shorter
+     * window for SBAS) and, for GLONASS, on the distance of [gpsTimeNanos] from its reference time
+     * tb. Pass the epoch's real GPS time: `0` is read as the start of the GPS week, not as
+     * "unknown", so GLONASS is then normally not counted (as [computePosition] would reject it).
+     *
+     * A count of four or more does not promise a fix. It does not check the measurements
+     * themselves, geometry, convergence or outlier rejection, and [computePosition] also drops a
+     * constellation with only one such satellite and needs three plus one satellites per receiver
+     * clock state. Satellite health is not re-checked here, and SSR corrections and ionosphere
+     * coefficients play no part. The count says nothing about [computeRtkPosition].
+     *
+     * @param gpsTimeNanos receiver GPS time for the epoch, in nanoseconds.
+     */
+    fun countSatellitesWithUsableEphemeris(
+        measurements: List<SatelliteMeasurement>,
+        gpsTimeNanos: Long,
+    ): Int = processor.countSatellitesWithUsableEphemeris(measurements, gpsTimeNanos)
+
+    /**
      * Returns `true` when either a fresh PPP seed position or valid SSR corrections exist, so
      * callers (such as fallback resolvers) can avoid running duplicate `usePpp = true` and
      * `usePpp = false` solves when both paths are mathematically identical.

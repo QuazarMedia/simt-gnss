@@ -546,6 +546,11 @@ internal class GnssMeasurementProcessor(
         commitState: Boolean = true,
     ): PositionResult? = synchronized(lock) { absSolver.solve(measurements, initialLat, initialLon, initialAlt, usePpp, gpsTimeNanos, accuracy, commitState) }
 
+    fun countSatellitesWithUsableEphemeris(
+        measurements: List<SatelliteMeasurement>,
+        gpsTimeNanos: Long,
+    ): Int = synchronized(lock) { ephemerisStore.usableEphemerisBySatLocked(measurements, gpsTimeNanos).size }
+
     fun computeRtkPosition(
         measurements: List<SatelliteMeasurement>,
         gpsTimeNanos: Long,

@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`:gnss-android`** — `SimtGnssEngine.countSatellitesWithUsableEphemeris(measurements,
+  gpsTimeNanos)`: the number of distinct satellites in an epoch whose stored ephemeris
+  `computePosition` would accept.
+
 ## [0.3.0] - 2026-11-15
 
 Six-slice remediation program for engine accuracy and fix reliability (see
