@@ -136,6 +136,27 @@ internal class GnssEphemerisStore {
         return true
     }
 
+    /**
+     * The usable ephemeris of each satellite in [measurements] that has one; satellites without
+     * are absent. The absolute solver and the public satellite count both go through here.
+     */
+    internal fun usableEphemerisBySatLocked(
+        measurements: List<SatelliteMeasurement>,
+        gpsTimeNanos: Long,
+    ): Map<Pair<Int, Int>, SatelliteEphemeris> {
+        val timeOfWeekSeconds = (gpsTimeNanos / 1e9) % GnssMathUtils.SECONDS_IN_WEEK
+        val usable = HashMap<Pair<Int, Int>, SatelliteEphemeris>()
+        for (meas in measurements) {
+            val satKey = meas.constellationType to meas.svid
+            if (!usable.containsKey(satKey)) {
+                get(satKey)
+                    ?.takeIf { isUsableEphemerisLocked(it, timeOfWeekSeconds) }
+                    ?.let { usable[satKey] = it }
+            }
+        }
+        return usable
+    }
+
     /** |t − toe| in seconds, wrapped to half a week. SBAS has no Keplerian toe. */
     internal fun ephemerisAgeSeconds(
         ephemeris: SatelliteEphemeris,

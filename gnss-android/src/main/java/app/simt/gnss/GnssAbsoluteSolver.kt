@@ -6,7 +6,6 @@ import app.simt.gnss.core.correction.AtmosphericCorrection
 import app.simt.gnss.core.correction.SsrCorrectionApplicator
 import app.simt.gnss.core.filter.GnssInterEpochKalmanFilter
 import app.simt.gnss.core.model.PositionResult
-import app.simt.gnss.core.model.SatelliteEphemeris
 import app.simt.gnss.core.model.SatelliteMeasurement
 import app.simt.gnss.core.orbit.SatellitePositionCalculator
 import app.simt.gnss.core.solver.GnssPositionSolver
@@ -41,16 +40,7 @@ internal class GnssAbsoluteSolver(
     ): PositionResult? {
         if (measurements.size < 4) return null
 
-        val nowTow = (gpsTimeNanos / 1e9) % GnssMathUtils.SECONDS_IN_WEEK
-        val usableEphemerisBySat = HashMap<Pair<Int, Int>, SatelliteEphemeris>()
-        for (meas in measurements) {
-            val satKey = meas.constellationType to meas.svid
-            if (!usableEphemerisBySat.containsKey(satKey)) {
-                ephemerisStore.get(satKey)
-                    ?.takeIf { ephemerisStore.isUsableEphemerisLocked(it, nowTow) }
-                    ?.let { usableEphemerisBySat[satKey] = it }
-            }
-        }
+        val usableEphemerisBySat = ephemerisStore.usableEphemerisBySatLocked(measurements, gpsTimeNanos)
 
         val groupedBySv = measurements.groupBy { it.constellationType to it.svid }
         // Use a mutable list that we can modify during RAIM iteration

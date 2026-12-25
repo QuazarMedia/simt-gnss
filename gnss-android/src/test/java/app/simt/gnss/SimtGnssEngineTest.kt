@@ -227,6 +227,79 @@ class SimtGnssEngineTest {
         assertEquals(latA, committedLast.latitude, 1e-4)
     }
 
+    @Test
+    fun usableEphemerisCount_countsOnlyTrackedSatellitesWithEphemerisOnce() {
+        val engine = SimtGnssEngine()
+        val (ephs, measurements) = buildSyntheticGpsEpoch(48.8566, 2.3522, 50.0, SYNTHETIC_GPS_TIME_NANOS)
+        val tracked = measurements.take(4)
+        assertEquals(4, tracked.size)
+        assertEquals(0, engine.countSatellitesWithUsableEphemeris(tracked, SYNTHETIC_GPS_TIME_NANOS))
+
+        // Three of the four tracked satellites, plus two that are not tracked.
+        assertTrue(ephs.size >= 6)
+        engine.importExternalEphemeris(ephs.take(3) + ephs.drop(4).take(2), syntheticTow)
+        val secondSignal = tracked.first().copy(carrierFrequencyHz = GnssMathUtils.L5_FREQUENCY_HZ)
+
+        assertEquals(3, engine.countSatellitesWithUsableEphemeris(tracked + secondSignal, SYNTHETIC_GPS_TIME_NANOS))
+        assertEquals(0, engine.countSatellitesWithUsableEphemeris(emptyList(), SYNTHETIC_GPS_TIME_NANOS))
+    }
+
+    @Test
+    fun usableEphemerisCount_excludesExpiredEphemeris() {
+        val engine = SimtGnssEngine()
+        val (ephs, measurements) = buildSyntheticGpsEpoch(48.8566, 2.3522, 50.0, SYNTHETIC_GPS_TIME_NANOS)
+        val expired = ephs.first().copy(lastUpdateTime = SystemClock.elapsedRealtime() - GnssMathUtils.EPHEMERIS_EXTENDED_VALIDITY_MS)
+        engine.importExternalEphemeris(listOf(expired, ephs[1]), syntheticTow)
+
+        assertEquals(1, engine.countSatellitesWithUsableEphemeris(measurements, SYNTHETIC_GPS_TIME_NANOS))
+    }
+
+    @Test
+    fun usableEphemerisCount_boundsGlonassByDistanceFromTb() {
+        val engine = SimtGnssEngine()
+        val (_, gps) = buildSyntheticGpsEpoch(48.8566, 2.3522, 50.0, SYNTHETIC_GPS_TIME_NANOS)
+        val measurement = gps.first().copy(constellationType = GnssStatus.CONSTELLATION_GLONASS)
+        engine.importExternalEphemeris(
+            listOf(
+                SatelliteEphemeris(
+                    constellationType = GnssStatus.CONSTELLATION_GLONASS,
+                    svid = measurement.svid,
+                    isGlonass = true,
+                    gloTbGpsTow = syntheticTow,
+                    lastUpdateTime = SystemClock.elapsedRealtime(),
+                ),
+            ),
+            syntheticTow,
+        )
+        val limitNanos = (GnssMathUtils.GLONASS_MAX_PROPAGATION_SECONDS * 1e9).toLong()
+
+        fun countAt(gpsTimeNanos: Long) = engine.countSatellitesWithUsableEphemeris(listOf(measurement), gpsTimeNanos)
+
+        assertEquals(1, countAt(SYNTHETIC_GPS_TIME_NANOS + limitNanos - GnssMathUtils.NANOS_PER_SECOND))
+        assertEquals(0, countAt(SYNTHETIC_GPS_TIME_NANOS + limitNanos + GnssMathUtils.NANOS_PER_SECOND))
+        assertEquals(0, countAt(0L))
+    }
+
+    @Test
+    fun usableEphemerisCount_ofFourIsEnoughForComputePosition() {
+        val engine = SimtGnssEngine()
+        val lat = 48.8566
+        val lon = 2.3522
+        val (ephs, measurements) = buildSyntheticGpsEpoch(lat, lon, 50.0, SYNTHETIC_GPS_TIME_NANOS)
+
+        fun solve() = engine.computePosition(measurements, lat, lon, 50.0, usePpp = false, gpsTimeNanos = SYNTHETIC_GPS_TIME_NANOS)
+
+        engine.importExternalEphemeris(ephs.take(3), syntheticTow)
+        assertEquals(3, engine.countSatellitesWithUsableEphemeris(measurements, SYNTHETIC_GPS_TIME_NANOS))
+        assertNull(solve())
+
+        engine.importExternalEphemeris(ephs.take(4), syntheticTow)
+        assertEquals(4, engine.countSatellitesWithUsableEphemeris(measurements, SYNTHETIC_GPS_TIME_NANOS))
+        assertNotNull(solve())
+    }
+
+    private val syntheticTow = (SYNTHETIC_GPS_TIME_NANOS / 1e9) % GnssMathUtils.SECONDS_IN_WEEK
+
     private fun buildSyntheticGpsMeasurements(
         ephemerides: List<SatelliteEphemeris>,
         lat: Double,
