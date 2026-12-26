@@ -7,11 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Added
 
 - **`:gnss-android`** — `SimtGnssEngine.countSatellitesWithUsableEphemeris(measurements,
   gpsTimeNanos)`: the number of distinct satellites in an epoch whose stored ephemeris
   `computePosition` would accept.
+
+### Changed
+
+- The largest source files are split into smaller internal ones. Solver results are unchanged.
 
 ## [0.3.0] - 2026-11-15
 
@@ -102,6 +108,7 @@ First public release.
 - CI: a build/test workflow and a tag-driven Maven Central release workflow that creates the
   matching GitHub release once the upload succeeds.
 
-[Unreleased]: https://github.com/QuazarMedia/simt-gnss/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/QuazarMedia/simt-gnss/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/QuazarMedia/simt-gnss/releases/tag/v0.4.0
 [0.3.0]: https://github.com/QuazarMedia/simt-gnss/releases/tag/v0.3.0
 [0.1.0]: https://github.com/QuazarMedia/simt-gnss/releases/tag/v0.1.0

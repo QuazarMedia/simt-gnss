@@ -65,7 +65,7 @@ Releases are published to Maven Central as `app.simt:gnss-core` and `app.simt:gn
 
 ```kotlin
 dependencies {
-    implementation("app.simt:gnss-android:0.3.0") // brings :gnss-core transitively
+    implementation("app.simt:gnss-android:0.4.0") // brings :gnss-core transitively
 }
 ```
 
